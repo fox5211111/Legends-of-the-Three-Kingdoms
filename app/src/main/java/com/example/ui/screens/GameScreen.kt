@@ -190,7 +190,7 @@ private fun createConfiguredWebView(
             cacheMode = WebSettings.LOAD_DEFAULT
 
             // 支持 window.open / target="_blank" 弹出窗口
-            setSupportMultipleWindows(true)
+            setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = true
         }
 
