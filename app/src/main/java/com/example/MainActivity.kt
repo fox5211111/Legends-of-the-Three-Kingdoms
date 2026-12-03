@@ -6,8 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.ui.screens.DisclaimerScreen
+import com.example.ui.screens.FoxStartupScreen
 import com.example.ui.screens.GameScreen
 import com.example.ui.theme.SanGuoShaTheme
 import com.example.util.ImmersiveUtils
@@ -19,6 +25,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val prefs = getSharedPreferences(
+            "fox_app_preferences",
+            MODE_PRIVATE
+        )
+
         // 应用横屏沉浸式全屏与常亮设置
         ImmersiveUtils.applyImmersiveFullScreen(this)
 
@@ -28,9 +39,47 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = Color.Black
                 ) {
-                    GameScreen(
-                        onBackPressWhenRoot = { handleRootBackPress() }
-                    )
+                    var currentScreen by rememberSaveable {
+                        mutableStateOf(
+                            if (prefs.getBoolean("disclaimer_accepted_v1", false))
+                                "startup"
+                            else
+                                "disclaimer"
+                        )
+                    }
+
+                    when (currentScreen) {
+                        "disclaimer" -> {
+                            DisclaimerScreen(
+                                onAccept = {
+                                    prefs.edit()
+                                        .putBoolean("disclaimer_accepted_v1", true)
+                                        .apply()
+
+                                    currentScreen = "startup"
+                                },
+                                onExit = {
+                                    finish()
+                                }
+                            )
+                        }
+
+                        "startup" -> {
+                            FoxStartupScreen(
+                                onFinished = {
+                                    currentScreen = "game"
+                                }
+                            )
+                        }
+
+                        "game" -> {
+                            GameScreen(
+                                onBackPressWhenRoot = {
+                                    handleRootBackPress()
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }

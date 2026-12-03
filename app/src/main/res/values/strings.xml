@@ -4,4 +4,14 @@
     <string name="network_error_title">页面加载失败</string>
     <string name="network_error_message">请检查网络连接后重试</string>
     <string name="btn_reload">重新加载</string>
+    <string name="disclaimer_title">免责声明</string>
+    <string name="disclaimer_paragraph_1">本应用仅为个人学习与自用目的，对《三国杀》网页版进行便捷访问封装。</string>
+    <string name="disclaimer_paragraph_2">本应用并非《三国杀》官方产品，与游戏官方及相关运营方不存在隶属、授权或合作关系。</string>
+    <string name="disclaimer_paragraph_3">游戏相关名称、商标、美术资源及内容的权利归相应权利人所有。</string>
+    <string name="disclaimer_paragraph_4">本应用不保证官方网页及相关服务始终可用。</string>
+    <string name="disclaimer_btn_accept">我已知晓</string>
+    <string name="disclaimer_btn_exit">退出应用</string>
+    <string name="startup_brand_title">CRAFTED BY FOX</string>
+    <string name="startup_brand_subtitle">PERSONAL PROJECT · NOT OFFICIAL</string>
+    <string name="startup_logo_content_description">Fox Logo</string>
 </resources>
