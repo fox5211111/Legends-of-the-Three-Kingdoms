@@ -30,6 +30,16 @@ class MainActivity : ComponentActivity() {
             MODE_PRIVATE
         )
 
+        val hasAcceptedBefore = prefs.getBoolean(
+            "disclaimer_accepted_v1",
+            false
+        )
+
+        val dontRemind = prefs.getBoolean(
+            "disclaimer_dont_remind_v1",
+            false
+        )
+
         // 应用横屏沉浸式全屏与常亮设置
         ImmersiveUtils.applyImmersiveFullScreen(this)
 
@@ -41,20 +51,28 @@ class MainActivity : ComponentActivity() {
                 ) {
                     var currentScreen by rememberSaveable {
                         mutableStateOf(
-                            if (prefs.getBoolean("disclaimer_accepted_v1", false))
-                                "startup"
-                            else
+                            if (!hasAcceptedBefore || !dontRemind) {
                                 "disclaimer"
+                            } else {
+                                "startup"
+                            }
                         )
                     }
 
                     when (currentScreen) {
                         "disclaimer" -> {
                             DisclaimerScreen(
-                                onAccept = {
-                                    prefs.edit()
-                                        .putBoolean("disclaimer_accepted_v1", true)
-                                        .apply()
+                                isFirstLaunch = !hasAcceptedBefore,
+                                onConfirm = { dontRemindSelected ->
+                                    if (!hasAcceptedBefore) {
+                                        prefs.edit()
+                                            .putBoolean("disclaimer_accepted_v1", true)
+                                            .apply()
+                                    } else if (dontRemindSelected) {
+                                        prefs.edit()
+                                            .putBoolean("disclaimer_dont_remind_v1", true)
+                                            .apply()
+                                    }
 
                                     currentScreen = "startup"
                                 },

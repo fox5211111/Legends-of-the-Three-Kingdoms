@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,16 +24,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,11 +57,16 @@ private val DisclaimerSecondaryText = Color(0xFFD0D0D0)
 
 @Composable
 fun DisclaimerScreen(
-    onAccept: () -> Unit,
+    isFirstLaunch: Boolean,
+    onConfirm: (Boolean) -> Unit,
     onExit: () -> Unit
 ) {
     BackHandler {
         onExit()
+    }
+
+    var dontRemindChecked by rememberSaveable {
+        mutableStateOf(false)
     }
 
     Box(
@@ -61,7 +74,7 @@ fun DisclaimerScreen(
             .fillMaxSize()
             .background(DisclaimerBackdrop)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .padding(horizontal = 24.dp, vertical = 14.dp)
             .testTag("disclaimer_screen"),
         contentAlignment = Alignment.Center
     ) {
@@ -72,7 +85,7 @@ fun DisclaimerScreen(
                 .clip(RoundedCornerShape(10.dp))
                 .background(DisclaimerCardBackground)
                 .border(1.dp, DisclaimerGold, RoundedCornerShape(10.dp))
-                .padding(horizontal = 28.dp, vertical = 22.dp),
+                .padding(horizontal = 28.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -84,14 +97,14 @@ fun DisclaimerScreen(
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             HorizontalDivider(
                 thickness = 0.8.dp,
                 color = DisclaimerGold.copy(alpha = 0.45f)
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Column(
                 modifier = Modifier
@@ -126,7 +139,43 @@ fun DisclaimerScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            if (!isFirstLaunch) {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(
+                            role = Role.Checkbox,
+                            onClick = { dontRemindChecked = !dontRemindChecked }
+                        )
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    Checkbox(
+                        checked = dontRemindChecked,
+                        onCheckedChange = { dontRemindChecked = it },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = DisclaimerGold,
+                            uncheckedColor = DisclaimerSecondaryBorder,
+                            checkmarkColor = Color(0xFFFAF6EE)
+                        ),
+                        modifier = Modifier.testTag("disclaimer_dont_remind_checkbox")
+                    )
+                    Text(
+                        text = stringResource(id = R.string.disclaimer_dont_remind),
+                        color = DisclaimerBodyColor,
+                        fontSize = 14.sp
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+            } else {
+                Spacer(modifier = Modifier.height(18.dp))
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -155,7 +204,9 @@ fun DisclaimerScreen(
                 }
 
                 Button(
-                    onClick = onAccept,
+                    onClick = {
+                        onConfirm(if (isFirstLaunch) false else dontRemindChecked)
+                    },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = DisclaimerGold,
                         contentColor = Color(0xFFFAF6EE)
@@ -167,7 +218,13 @@ fun DisclaimerScreen(
                         .testTag("disclaimer_accept_button")
                 ) {
                     Text(
-                        text = stringResource(id = R.string.disclaimer_btn_accept),
+                        text = stringResource(
+                            id = if (isFirstLaunch) {
+                                R.string.disclaimer_btn_agree
+                            } else {
+                                R.string.disclaimer_btn_acknowledge
+                            }
+                        ),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1
