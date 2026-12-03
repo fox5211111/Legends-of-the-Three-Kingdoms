@@ -54,6 +54,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 private val StartupBrandTitleColor = Color(0xFFEAEAEA)
 private val StartupBrandSubtitleColor = Color(0xFF888888)
+private val StartupDisclaimerShortColor = Color(0xFF999999)
 private const val FALLBACK_DISPLAY_DURATION_MS = 1200L
 private const val VIDEO_WATCHDOG_TIMEOUT_MS = 6500L
 
@@ -274,6 +275,14 @@ fun FoxStartupScreen(
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Normal,
                 letterSpacing = 1.2.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(id = R.string.startup_disclaimer_short),
+                color = StartupDisclaimerShortColor,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Center
             )
         }

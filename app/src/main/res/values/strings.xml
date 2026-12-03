@@ -13,5 +13,6 @@
     <string name="disclaimer_btn_exit">退出应用</string>
     <string name="startup_brand_title">CRAFTED BY FOX</string>
     <string name="startup_brand_subtitle">PERSONAL PROJECT · NOT OFFICIAL</string>
+    <string name="startup_disclaimer_short">仅供个人自用 · 非官方客户端 · 版权归原权利方所有</string>
     <string name="startup_logo_content_description">Fox Logo</string>
 </resources>
