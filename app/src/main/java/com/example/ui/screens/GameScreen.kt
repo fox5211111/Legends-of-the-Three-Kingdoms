@@ -37,6 +37,44 @@ import com.example.util.UrlUtils
 
 private const val TAG = "GameScreen"
 
+private val PAUSE_MEDIA_JS = """
+(function() {
+    try {
+        if (window.__sgsAppBackgrounded) return;
+        window.__sgsAppBackgrounded = true;
+        window.__sgsPausedMedia = [];
+
+        document.querySelectorAll('audio, video').forEach(function(media) {
+            if (!media.paused && !media.ended) {
+                window.__sgsPausedMedia.push(media);
+                media.pause();
+            }
+        });
+    } catch (e) {}
+})();
+""".trimIndent()
+
+private val RESUME_MEDIA_JS = """
+(function() {
+    try {
+        if (!window.__sgsAppBackgrounded) return;
+        window.__sgsAppBackgrounded = false;
+
+        var mediaList = window.__sgsPausedMedia || [];
+        window.__sgsPausedMedia = [];
+
+        mediaList.forEach(function(media) {
+            if (media && media.isConnected && media.paused) {
+                var result = media.play();
+                if (result && result.catch) {
+                    result.catch(function() {});
+                }
+            }
+        });
+    } catch (e) {}
+})();
+""".trimIndent()
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun GameScreen(
@@ -65,12 +103,28 @@ fun GameScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    webViewRef?.onResume()
-                    webViewRef?.resumeTimers()
+                    webViewRef?.apply {
+                        onResume()
+                        resumeTimers()
+                        evaluateJavascript(RESUME_MEDIA_JS, null)
+                    }
                 }
                 Lifecycle.Event.ON_PAUSE -> {
-                    webViewRef?.onPause()
-                    webViewRef?.pauseTimers()
+                    val wv = webViewRef
+
+                    if (wv != null) {
+                        wv.evaluateJavascript(PAUSE_MEDIA_JS) {
+                            if (
+                                webViewRef === wv &&
+                                lifecycleOwner.lifecycle.currentState != Lifecycle.State.DESTROYED &&
+                                !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                            ) {
+                                wv.onPause()
+                                wv.pauseTimers()
+                            }
+                        }
+                    }
+
                     CookieManager.getInstance().flush()
                 }
                 Lifecycle.Event.ON_DESTROY -> {
