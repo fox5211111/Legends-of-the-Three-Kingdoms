@@ -6,6 +6,10 @@
 
 **文档语言：** [English](../../README.md) · **简体中文** · [日本語](README.ja-JP.md) · [한국어](README.ko-KR.md) · [Español](README.es-ES.md) · [Français](README.fr-FR.md)
 
+## 下载 APK
+
+在 [GitHub Releases](https://github.com/fox5211111/Legends-of-the-Three-Kingdoms/releases/tag/v1.0-personal) 页面的 **Assets** 区域下载个人预发行版 APK。
+
 ## 项目概览
 
 | 项目 | 说明 |
@@ -67,7 +71,7 @@
 
 **签名提示：** 当前 Debug 构建引用仓库根目录下的 `debug.keystore`，此文件没有提交至 Git。新环境可能需要配置本地调试密钥。覆盖安装需要保持应用 ID 和签名证书一致；请勿提交密钥库和密码。
 
-项目主要用于个人 **Debug 安装版本**，未提供正式 Release 密钥或公开发行 APK。
+本项目主要使用 **Debug 构建**供个人安装。
 
 ## 优化记录
 

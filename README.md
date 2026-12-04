@@ -6,6 +6,10 @@
 
 **Documentation languages:** **English** · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja-JP.md) · [한국어](docs/i18n/README.ko-KR.md) · [Español](docs/i18n/README.es-ES.md) · [Français](docs/i18n/README.fr-FR.md)
 
+## Download the APK
+
+Get the personal pre-release APK from the **Assets** section on [GitHub Releases](https://github.com/fox5211111/Legends-of-the-Three-Kingdoms/releases/tag/v1.0-personal).
+
 ## Overview
 
 | Item | Details |
@@ -92,7 +96,7 @@ On macOS/Linux or a compatible shell:
 
 **Signing:** the current Debug variant is configured to use a project-root `debug.keystore`, which is intentionally not stored in Git. A fresh checkout may need a local debug keystore or an adjusted *local* build setup. To update an installed APK without uninstalling it, keep the same application ID and signing certificate. Do not commit keystores or passwords.
 
-This repository is currently used primarily with **Debug builds for personal use**. Release signing credentials and a publicly distributed release APK are not supplied.
+This repository is primarily used with **Debug builds for personal use**.
 
 ## Development notes
 

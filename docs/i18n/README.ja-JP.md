@@ -6,6 +6,10 @@
 
 **ドキュメント：** [English](../../README.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko-KR.md) · [Español](README.es-ES.md) · [Français](README.fr-FR.md)
 
+## APK のダウンロード
+
+[GitHub Releases](https://github.com/fox5211111/Legends-of-the-Three-Kingdoms/releases/tag/v1.0-personal) の **Assets** 欄から、個人利用向けプレリリースの APK をダウンロードできます。
+
 ## プロジェクト概要
 
 | 項目 | 内容 |
@@ -63,7 +67,7 @@ macOS/Linux または対応するシェル：
 
 **署名：** Debug ビルドはリポジトリ直下の `debug.keystore` を参照しますが、鍵ファイルは Git に含まれていません。新しい環境ではローカル設定が必要な場合があります。同じアプリに上書きインストールするには、アプリ ID と署名証明書を維持してください。鍵やパスワードをコミットしないでください。
 
-本リポジトリは主に個人用 **Debug ビルド** を対象とし、正式な Release 鍵や配布 APK は提供していません。
+本リポジトリは主に個人利用向けの **Debug ビルド**を対象としています。
 
 ## 開発履歴と制限
 

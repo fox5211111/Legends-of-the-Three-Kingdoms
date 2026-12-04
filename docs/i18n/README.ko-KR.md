@@ -6,6 +6,10 @@
 
 **문서 언어:** [English](../../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja-JP.md) · **한국어** · [Español](README.es-ES.md) · [Français](README.fr-FR.md)
 
+## APK 다운로드
+
+[GitHub Releases](https://github.com/fox5211111/Legends-of-the-Three-Kingdoms/releases/tag/v1.0-personal)의 **Assets** 항목에서 개인용 사전 릴리스 APK를 다운로드할 수 있습니다.
+
 ## 프로젝트 개요
 
 | 항목 | 내용 |
@@ -63,7 +67,7 @@ macOS/Linux 또는 호환 셸:
 
 **서명:** Debug 구성은 프로젝트 루트의 `debug.keystore`를 사용하지만 이 파일은 Git에 포함되지 않습니다. 새 개발 환경에서는 로컬 키 설정이 필요할 수 있습니다. 기존 앱을 덮어쓰려면 동일한 애플리케이션 ID와 서명 인증서를 유지해야 합니다. 키 파일과 암호를 커밋하지 마세요.
 
-이 저장소는 개인용 **Debug 빌드** 중심이며, 공개 Release APK나 정식 서명 키를 제공하지 않습니다.
+이 저장소는 주로 개인용 **Debug 빌드**를 위한 것입니다.
 
 ## 개발 경과와 제한 사항
 

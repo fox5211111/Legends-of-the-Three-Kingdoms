@@ -6,6 +6,10 @@
 
 **Idiomas de la documentación:** [English](../../README.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja-JP.md) · [한국어](README.ko-KR.md) · **Español** · [Français](README.fr-FR.md)
 
+## Descargar el APK
+
+Descarga el APK de la versión preliminar para uso personal desde la sección **Assets** de [GitHub Releases](https://github.com/fox5211111/Legends-of-the-Three-Kingdoms/releases/tag/v1.0-personal).
+
 ## Descripción general
 
 | Campo | Información |
@@ -63,7 +67,7 @@ En macOS/Linux o una consola compatible:
 
 **Firma:** la variante Debug utiliza un `debug.keystore` en la raíz del proyecto, excluido de Git. Un clon nuevo puede necesitar una configuración local de la clave. Para actualizar una instalación sin desinstalarla, mantén el mismo ID de aplicación y certificado de firma. No subas claves ni contraseñas al repositorio.
 
-El proyecto se utiliza principalmente mediante compilaciones **Debug para uso personal**; no ofrece claves Release ni APK de distribución oficial.
+El proyecto está orientado principalmente a las compilaciones **Debug para uso personal**.
 
 ## Desarrollo y limitaciones
 
