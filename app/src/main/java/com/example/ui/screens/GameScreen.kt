@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.util.Log
 import android.view.ViewGroup
@@ -31,11 +33,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.ui.components.ErrorOverlay
 import com.example.util.UrlUtils
 
 private const val TAG = "GameScreen"
+private const val PAUSE_FALLBACK_TIMEOUT_MS = 250L
 
 private val PAUSE_MEDIA_JS = """
 (function() {
@@ -75,6 +79,156 @@ private val RESUME_MEDIA_JS = """
 })();
 """.trimIndent()
 
+internal interface WebViewLifecycleTarget {
+    fun onResumeWebView()
+    fun resumeTimers()
+    fun onPauseWebView()
+    fun pauseTimers()
+    fun evaluateJavascript(script: String, callback: ((String?) -> Unit)?)
+    fun destroyWebView()
+}
+
+private class AndroidWebViewTarget(
+    private val webView: WebView
+) : WebViewLifecycleTarget {
+    override fun onResumeWebView() = webView.onResume()
+    override fun resumeTimers() = webView.resumeTimers()
+    override fun onPauseWebView() = webView.onPause()
+    override fun pauseTimers() = webView.pauseTimers()
+    override fun evaluateJavascript(script: String, callback: ((String?) -> Unit)?) {
+        webView.evaluateJavascript(script) { result -> callback?.invoke(result) }
+    }
+    override fun destroyWebView() {
+        webView.stopLoading()
+        webView.clearHistory()
+        webView.loadUrl("about:blank")
+        (webView.parent as? ViewGroup)?.removeView(webView)
+        webView.destroy()
+    }
+}
+
+/**
+ * 统一协调 WebView 的前后台暂停/恢复、JS 回调超时兜底与单次销毁释放，
+ * 使用状态代际序号隔离快速前后台切换产生的迟到异步回调。
+ */
+internal class WebViewLifecycleCoordinator(
+    private val mainHandler: Handler = Handler(Looper.getMainLooper()),
+    private val pauseTimeoutMs: Long = PAUSE_FALLBACK_TIMEOUT_MS,
+    private val onTargetCleared: () -> Unit = {}
+) {
+    private var target: WebViewLifecycleTarget? = null
+    private var isDestroyed = false
+    private var isResumed = false
+    private var isPausedForCurrentCycle = false
+    private var lifecycleGeneration = 0L
+    private var pendingPauseRunnable: Runnable? = null
+
+    fun attach(webViewTarget: WebViewLifecycleTarget) {
+        if (isDestroyed) return
+        target = webViewTarget
+    }
+
+    fun onResume(lifecycleOwner: LifecycleOwner) {
+        if (isDestroyed) return
+        runOnMainThread {
+            if (isDestroyed) return@runOnMainThread
+            cancelPendingPauseRunnable()
+            lifecycleGeneration++
+            isResumed = true
+            isPausedForCurrentCycle = false
+
+            val currentTarget = target ?: return@runOnMainThread
+            if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                return@runOnMainThread
+            }
+            currentTarget.onResumeWebView()
+            currentTarget.resumeTimers()
+            currentTarget.evaluateJavascript(RESUME_MEDIA_JS, null)
+        }
+    }
+
+    fun onPause(lifecycleOwner: LifecycleOwner) {
+        if (isDestroyed) return
+        runOnMainThread {
+            if (isDestroyed) return@runOnMainThread
+            cancelPendingPauseRunnable()
+            lifecycleGeneration++
+            val expectedGeneration = lifecycleGeneration
+            isResumed = false
+            isPausedForCurrentCycle = false
+
+            val currentTarget = target ?: return@runOnMainThread
+
+            val fallbackRunnable = Runnable {
+                pendingPauseRunnable = null
+                executePauseIfValid(currentTarget, expectedGeneration, lifecycleOwner)
+            }
+            pendingPauseRunnable = fallbackRunnable
+            mainHandler.postDelayed(fallbackRunnable, pauseTimeoutMs)
+
+            currentTarget.evaluateJavascript(PAUSE_MEDIA_JS) {
+                runOnMainThread {
+                    if (expectedGeneration == lifecycleGeneration) {
+                        cancelPendingPauseRunnable()
+                    }
+                    executePauseIfValid(currentTarget, expectedGeneration, lifecycleOwner)
+                }
+            }
+        }
+    }
+
+    fun destroy(expectedTarget: WebViewLifecycleTarget? = null) {
+        if (isDestroyed) return
+        if (expectedTarget != null && target !== expectedTarget) return
+
+        isDestroyed = true
+        isResumed = false
+        isPausedForCurrentCycle = false
+        lifecycleGeneration++
+        cancelPendingPauseRunnable()
+
+        val currentTarget = target
+        target = null
+        onTargetCleared()
+
+        currentTarget?.destroyWebView()
+    }
+
+    private fun executePauseIfValid(
+        expectedTarget: WebViewLifecycleTarget,
+        expectedGeneration: Long,
+        lifecycleOwner: LifecycleOwner
+    ) {
+        if (isDestroyed) return
+        if (target !== expectedTarget) return
+        if (isResumed) return
+        if (expectedGeneration != lifecycleGeneration) return
+        if (isPausedForCurrentCycle) return
+
+        val state = lifecycleOwner.lifecycle.currentState
+        if (state == Lifecycle.State.DESTROYED || state.isAtLeast(Lifecycle.State.RESUMED)) {
+            return
+        }
+
+        isPausedForCurrentCycle = true
+        expectedTarget.onPauseWebView()
+        expectedTarget.pauseTimers()
+    }
+
+    private fun cancelPendingPauseRunnable() {
+        pendingPauseRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingPauseRunnable = null
+    }
+
+    private fun runOnMainThread(block: () -> Unit) {
+        if (Looper.myLooper() == mainHandler.looper) {
+            block()
+        } else {
+            mainHandler.post(block)
+        }
+    }
+}
+
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun GameScreen(
@@ -88,6 +242,14 @@ fun GameScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
+    val lifecycleCoordinator = remember {
+        WebViewLifecycleCoordinator(
+            onTargetCleared = {
+                webViewRef = null
+            }
+        )
+    }
+
     // 处理返回手势
     BackHandler {
         val webView = webViewRef
@@ -98,44 +260,19 @@ fun GameScreen(
         }
     }
 
-    // 监听生命周期，同步 WebView 暂停/恢复及 Cookie 持久化
+    // 监听生命周期，同步 WebView 暂停/恢复及后台 Cookie 持久化
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
+        val observer = LifecycleEventObserver { owner, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
-                    webViewRef?.apply {
-                        onResume()
-                        resumeTimers()
-                        evaluateJavascript(RESUME_MEDIA_JS, null)
-                    }
+                    lifecycleCoordinator.onResume(owner)
                 }
                 Lifecycle.Event.ON_PAUSE -> {
-                    val wv = webViewRef
-
-                    if (wv != null) {
-                        wv.evaluateJavascript(PAUSE_MEDIA_JS) {
-                            if (
-                                webViewRef === wv &&
-                                lifecycleOwner.lifecycle.currentState != Lifecycle.State.DESTROYED &&
-                                !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-                            ) {
-                                wv.onPause()
-                                wv.pauseTimers()
-                            }
-                        }
-                    }
-
+                    lifecycleCoordinator.onPause(owner)
                     CookieManager.getInstance().flush()
                 }
                 Lifecycle.Event.ON_DESTROY -> {
-                    webViewRef?.let { wv ->
-                        wv.stopLoading()
-                        wv.clearHistory()
-                        wv.loadUrl("about:blank")
-                        (wv.parent as? ViewGroup)?.removeView(wv)
-                        wv.destroy()
-                    }
-                    webViewRef = null
+                    lifecycleCoordinator.destroy()
                 }
                 else -> Unit
             }
@@ -163,15 +300,18 @@ fun GameScreen(
                     },
                     onPageFinish = {
                         hasError = false
-                        CookieManager.getInstance().flush()
                     }
                 ).also { wv ->
                     webViewRef = wv
+                    lifecycleCoordinator.attach(AndroidWebViewTarget(wv))
                     wv.loadUrl(UrlUtils.SANGUOSHA_OFFICIAL_URL)
                 }
             },
             update = { wv ->
                 webViewRef = wv
+            },
+            onRelease = {
+                lifecycleCoordinator.destroy()
             }
         )
 
