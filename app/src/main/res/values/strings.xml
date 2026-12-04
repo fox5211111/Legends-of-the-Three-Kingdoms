@@ -3,6 +3,10 @@
     <string name="back_again_to_exit">再次返回退出</string>
     <string name="network_error_title">页面加载失败</string>
     <string name="network_error_message">请检查网络连接后重试</string>
+    <string name="renderer_error_title">游戏页面异常</string>
+    <string name="renderer_error_message">游戏页面意外终止，请点击重新加载。当前未保存的游戏进度可能丢失。</string>
+    <string name="ssl_error_title">安全连接失败</string>
+    <string name="ssl_error_message">安全证书校验失败，已终止连接</string>
     <string name="btn_reload">重新加载</string>
     <string name="disclaimer_title">免责声明</string>
     <string name="disclaimer_paragraph_1">本应用仅为个人学习与自用目的，对《三国杀》网页版进行便捷访问封装。</string>

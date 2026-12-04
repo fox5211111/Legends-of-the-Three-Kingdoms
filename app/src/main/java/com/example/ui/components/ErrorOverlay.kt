@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -48,8 +50,12 @@ fun ErrorOverlay(
     visible: Boolean,
     errorMessage: String? = null,
     onReload: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    errorTitle: String? = null
 ) {
+    val resolvedTitle = errorTitle ?: stringResource(id = R.string.network_error_title)
+    val resolvedMessage = errorMessage ?: stringResource(id = R.string.network_error_message)
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(),
@@ -66,7 +72,9 @@ fun ErrorOverlay(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(24.dp)
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .padding(24.dp)
             ) {
                 // 错误图标
                 Box(
@@ -79,7 +87,7 @@ fun ErrorOverlay(
                 ) {
                     Icon(
                         imageVector = Icons.Default.WifiOff,
-                        contentDescription = stringResource(id = R.string.network_error_title),
+                        contentDescription = resolvedTitle,
                         tint = CrimsonLight,
                         modifier = Modifier.size(36.dp)
                     )
@@ -89,19 +97,21 @@ fun ErrorOverlay(
 
                 // 错误标题
                 Text(
-                    text = stringResource(id = R.string.network_error_title),
+                    text = resolvedTitle,
                     color = Color.White,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // 错误说明
                 Text(
-                    text = errorMessage ?: stringResource(id = R.string.network_error_message),
+                    text = resolvedMessage,
                     color = TextMuted,
-                    fontSize = 14.sp
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
